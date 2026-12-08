@@ -419,6 +419,7 @@ class TestClinvarInGeneVariants:
             ClinvarClassification(
                 variant_id=variant_id,
                 release="clinvar_20261108",
+                clinvar_variation_id="12345",
                 clinical_significance=significance,
                 review_status="criteria provided, single submitter",
                 conditions=conditions,
@@ -450,7 +451,9 @@ class TestClinvarInGeneVariants:
             clinvar_only["clinvar_review_status"]
             == "criteria provided, single submitter"
         )
+        assert clinvar_only["clinvar_variation_id"] == "12345"
         plain = data["chr12-120291801-C-T"]
+        assert plain["clinvar_variation_id"] is None
         assert plain["classification_source"] is None
         assert plain["clinical_significance"] is None
         assert plain["clinvar_significance"] is None
@@ -471,6 +474,7 @@ class TestClinvarInGeneVariants:
         assert variant["classification_source"] == "curated"
         assert variant["clinvar_significance"] == "Likely Pathogenic"
         assert variant["clinvar_release"] == "clinvar_20261108"
+        assert variant["clinvar_variation_id"] == "12345"
 
     def test_clinvar_not_provided_disease_shown(self, test_client, test_db, seed_gene):
         self._add_variant(test_db, "chr12-120291800-C-T", 120291800)

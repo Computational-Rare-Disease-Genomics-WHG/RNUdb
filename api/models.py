@@ -186,6 +186,7 @@ class VariantPublic(VariantBase):
     clinvar_significance: str | None = None
     clinvar_review_status: str | None = None
     clinvar_release: str | None = None
+    clinvar_variation_id: str | None = None
     classification_source: str | None = None  # "curated" | "clinvar"
     cohort: str | None = None
 

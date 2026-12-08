@@ -292,7 +292,7 @@ async def get_gene_variants(gene_id: str, db: Session = Depends(get_db)):
     clinvar_rows = db.execute(
         text("""
             SELECT cc.variant_id, cc.clinical_significance, cc.review_status,
-                   cc.release, cc.conditions
+                   cc.release, cc.conditions, cc.clinvar_variation_id
             FROM clinvar_classifications cc
             JOIN variants v ON cc.variant_id = v.id
             WHERE v.geneId = :gene_id
@@ -344,6 +344,7 @@ async def get_gene_variants(gene_id: str, db: Session = Depends(get_db)):
             row_dict["clinvar_significance"] = clinvar_row.clinical_significance
             row_dict["clinvar_review_status"] = clinvar_row.review_status
             row_dict["clinvar_release"] = clinvar_row.release
+            row_dict["clinvar_variation_id"] = clinvar_row.clinvar_variation_id
             if not classifications:
                 row_dict["clinical_significance"] = clinvar_row.clinical_significance
                 row_dict["disease_type"] = clinvar_disease(clinvar_row.conditions)
