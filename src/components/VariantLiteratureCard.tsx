@@ -11,7 +11,7 @@ import {
   Users,
 } from "lucide-react";
 import React, { useState, useMemo } from "react";
-import { ClinVarPill } from "@/components/ClinVarPill";
+import { ClinVarLink, ClinVarPill } from "@/components/ClinVarPill";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -622,10 +622,15 @@ const VariantLiteratureCard: React.FC<VariantLiteratureCardProps> = ({
                                     {variant.clinical_significance || "Unknown"}
                                   </span>
                                   {variant.classification_source === "clinvar" && (
-                                    <ClinVarPill
-                                      reviewStatus={variant.clinvar_review_status}
-                                      release={variant.clinvar_release}
-                                    />
+                                    <>
+                                      <ClinVarPill
+                                        reviewStatus={variant.clinvar_review_status}
+                                        release={variant.clinvar_release}
+                                      />
+                                      <ClinVarLink
+                                        variationId={variant.clinvar_variation_id}
+                                      />
+                                    </>
                                   )}
                                 </span>
                               );
