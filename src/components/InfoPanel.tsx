@@ -12,11 +12,8 @@ import React from "react";
 import { useNavigate } from "react-router";
 import { buildGnomadGeneUrl, buildUcscRegionUrl } from "../lib/externalLinks";
 import { getAffectedNucleotideIds } from "../lib/rnaUtils";
-import {
-  ClinVarLink,
-  ClinVarPill,
-  formatClinvarRelease,
-} from "@/components/ClinVarPill";
+import { ClinVarLink, ClinVarPill } from "@/components/ClinVarPill";
+import { ClinVarReviewStatus } from "@/components/ClinVarReviewStatus";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -474,21 +471,25 @@ const InfoPanel: React.FC<InfoPanelProps> = ({
                                   {normalizeVariantId(variant.id)}
                                 </button>
 
+                                {variant.classification_source === "clinvar" && (
+                                  <p className="mb-2">
+                                    <ClinVarReviewStatus
+                                      reviewStatus={variant.clinvar_review_status}
+                                      release={variant.clinvar_release}
+                                      showText
+                                    />
+                                  </p>
+                                )}
+
                                 {variant.classification_source === "curated" &&
                                   variant.clinvar_significance && (
                                     <p className="text-xs text-slate-500 mb-2">
-                                      ClinVar: {variant.clinvar_significance}
-                                      {(variant.clinvar_review_status ||
-                                        variant.clinvar_release) &&
-                                        ` (${[
-                                          variant.clinvar_review_status,
-                                          variant.clinvar_release &&
-                                            formatClinvarRelease(
-                                              variant.clinvar_release,
-                                            ),
-                                        ]
-                                          .filter(Boolean)
-                                          .join(", ")})`}{" "}
+                                      ClinVar: {variant.clinvar_significance}{" "}
+                                      <ClinVarReviewStatus
+                                        reviewStatus={variant.clinvar_review_status}
+                                        release={variant.clinvar_release}
+                                        showText
+                                      />{" "}
                                       <ClinVarLink
                                         variationId={variant.clinvar_variation_id}
                                         compact
