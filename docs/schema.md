@@ -117,7 +117,7 @@ ClinVar's classification of a variant, kept separate from the paper-based (curat
 | scv_accessions           | TEXT     | NULLABLE    | Submissions behind the classification                                 |
 | imported_at              | DATETIME | NULLABLE    | When the row was imported or last replaced                            |
 
-`GET /api/genes/{geneId}/variants` uses a curated classification when one exists and falls back to ClinVar otherwise; `classification_source` (`curated` / `clinvar`) says which, and `clinvar_significance`, `clinvar_review_status` and `clinvar_release` are filled whenever a ClinVar row exists.
+`GET /api/genes/{geneId}/variants` uses a curated classification when one exists and falls back to ClinVar otherwise; `classification_source` (`curated` / `clinvar`) says which, and `clinvar_significance`, `clinvar_review_status`, `clinvar_release` and `clinvar_variation_id` are filled whenever a ClinVar row exists.
 
 ---
 
