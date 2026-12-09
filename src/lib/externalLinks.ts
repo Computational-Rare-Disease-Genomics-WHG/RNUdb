@@ -30,3 +30,15 @@ export const buildUcscRegionUrl = (gene: ExternalLinkGene): string => {
   const chrom = chromosome.startsWith("chr") ? chromosome : `chr${chromosome}`;
   return `${UCSC_BASE}?db=hg38&position=${chrom}:${start}-${end}`;
 };
+
+const CLINVAR_VARIATION_BASE = "https://www.ncbi.nlm.nih.gov/clinvar/variation";
+
+/**
+ * Build the ClinVar variation page URL, e.g.
+ * https://www.ncbi.nlm.nih.gov/clinvar/variation/12345/
+ * Returns an empty string unless the ID is all digits.
+ */
+export const buildClinvarVariationUrl = (variationId?: string | null): string => {
+  if (!variationId || !/^\d+$/.test(variationId)) return "";
+  return `${CLINVAR_VARIATION_BASE}/${variationId}/`;
+};

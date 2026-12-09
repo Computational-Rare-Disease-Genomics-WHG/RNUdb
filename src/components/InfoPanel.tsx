@@ -12,7 +12,11 @@ import React from "react";
 import { useNavigate } from "react-router";
 import { buildGnomadGeneUrl, buildUcscRegionUrl } from "../lib/externalLinks";
 import { getAffectedNucleotideIds } from "../lib/rnaUtils";
-import { ClinVarPill, formatClinvarRelease } from "@/components/ClinVarPill";
+import {
+  ClinVarLink,
+  ClinVarPill,
+  formatClinvarRelease,
+} from "@/components/ClinVarPill";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -435,10 +439,15 @@ const InfoPanel: React.FC<InfoPanelProps> = ({
                                         {variant.clinical_significance}
                                       </span>
                                       {variant.classification_source === "clinvar" && (
-                                        <ClinVarPill
-                                          reviewStatus={variant.clinvar_review_status}
-                                          release={variant.clinvar_release}
-                                        />
+                                        <>
+                                          <ClinVarPill
+                                            reviewStatus={variant.clinvar_review_status}
+                                            release={variant.clinvar_release}
+                                          />
+                                          <ClinVarLink
+                                            variationId={variant.clinvar_variation_id}
+                                          />
+                                        </>
                                       )}
                                     </div>
                                     <span className="text-sm font-semibold text-slate-900">
@@ -479,7 +488,11 @@ const InfoPanel: React.FC<InfoPanelProps> = ({
                                             ),
                                         ]
                                           .filter(Boolean)
-                                          .join(", ")})`}
+                                          .join(", ")})`}{" "}
+                                      <ClinVarLink
+                                        variationId={variant.clinvar_variation_id}
+                                        compact
+                                      />
                                     </p>
                                   )}
 

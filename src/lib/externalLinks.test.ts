@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  buildClinvarVariationUrl,
   buildGnomadGeneUrl,
   buildUcscRegionUrl,
   type ExternalLinkGene,
@@ -47,5 +48,20 @@ describe("buildUcscRegionUrl", () => {
     expect(buildUcscRegionUrl({ chromosome: "chr2" })).toBe("");
     expect(buildUcscRegionUrl({ start: 1, end: 2 })).toBe("");
     expect(buildUcscRegionUrl({})).toBe("");
+  });
+});
+
+describe("buildClinvarVariationUrl", () => {
+  it("builds the ClinVar variation page URL", () => {
+    expect(buildClinvarVariationUrl("12345")).toBe(
+      "https://www.ncbi.nlm.nih.gov/clinvar/variation/12345/",
+    );
+  });
+
+  it("returns empty string for missing or non-numeric IDs", () => {
+    expect(buildClinvarVariationUrl(undefined)).toBe("");
+    expect(buildClinvarVariationUrl(null)).toBe("");
+    expect(buildClinvarVariationUrl("")).toBe("");
+    expect(buildClinvarVariationUrl("12a/../x")).toBe("");
   });
 });
