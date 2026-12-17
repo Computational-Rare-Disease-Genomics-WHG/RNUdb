@@ -476,6 +476,93 @@ class TestClinvarInGeneVariants:
         assert variant["clinvar_release"] == "clinvar_20261108"
         assert variant["clinvar_variation_id"] == "12345"
 
+    @staticmethod
+    def _add_citations(db, variant_id, citations):
+        from api.models import ClinvarCitation, ClinvarPaper
+
+        for source, cid, title, year in citations:
+            db.add(
+                ClinvarCitation(variant_id=variant_id, source=source, citation_id=cid)
+            )
+            if db.get(ClinvarPaper, (source, cid)) is None:
+                db.add(
+                    ClinvarPaper(source=source, citation_id=cid, title=title, year=year)
+                )
+        db.commit()
+
+    def test_clinvar_citations_returned_with_links_and_flags(
+        self, test_client, test_db, seed_gene, sample_variant_classification
+    ):
+        # sample_variant_classification links PubMed 12345678 to chr12-120291764-C-T
+        self._add_variant(test_db, "chr12-120291800-C-T", 120291800)
+        self._add_clinvar(test_db, "chr12-120291800-C-T", "VUS", "Disorder X")
+        self._add_citations(
+            test_db,
+            "chr12-120291800-C-T",
+            [
+                ("PubMed", "25741868", "Standards and guidelines", 2015),
+                ("PubMed", "12345678", "Curated elsewhere", 2018),
+                ("PubMed", "32628740", "RNU4ATAC paper", 2020),
+                ("PubMedCentral", "999", None, None),
+                ("NCBIBookShelf", "NBK1", None, None),
+            ],
+        )
+
+        variant = self._by_id(test_client.get("/api/genes/RNU4-2/variants"))[
+            "chr12-120291800-C-T"
+        ]
+        cites = variant["clinvar_citations"]
+
+        assert [c["citation_id"] for c in cites] == [
+            "32628740",
+            "12345678",
+            "999",
+            "NBK1",
+            "25741868",
+        ]
+        by_id = {c["citation_id"]: c for c in cites}
+        assert by_id["32628740"]["url"] == "https://pubmed.ncbi.nlm.nih.gov/32628740/"
+        assert (
+            by_id["999"]["url"] == "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC999/"
+        )
+        assert by_id["NBK1"]["url"] == "https://www.ncbi.nlm.nih.gov/books/NBK1/"
+        assert by_id["25741868"]["is_method"] is True
+        assert by_id["32628740"]["is_method"] is False
+        assert by_id["12345678"]["in_rnudb_literature"] is True
+        assert by_id["32628740"]["in_rnudb_literature"] is False
+        assert by_id["32628740"]["title"] == "RNU4ATAC paper"
+        assert by_id["32628740"]["year"] == 2020
+
+    def test_paper_curated_for_the_variant_is_not_repeated(
+        self, test_client, test_db, seed_gene, sample_variant_classification
+    ):
+        self._add_clinvar(test_db, "chr12-120291764-C-T", "VUS", "Disorder X")
+        self._add_citations(
+            test_db,
+            "chr12-120291764-C-T",
+            [
+                ("PubMed", "12345678", "Curated here", 2018),
+                ("PubMed", "32628740", "RNU4ATAC paper", 2020),
+            ],
+        )
+
+        variant = self._by_id(test_client.get("/api/genes/RNU4-2/variants"))[
+            "chr12-120291764-C-T"
+        ]
+
+        assert [c["citation_id"] for c in variant["clinvar_citations"]] == ["32628740"]
+
+    def test_variant_without_citations_has_empty_list(
+        self, test_client, test_db, seed_gene
+    ):
+        self._add_variant(test_db, "chr12-120291801-C-T", 120291801)
+
+        variant = self._by_id(test_client.get("/api/genes/RNU4-2/variants"))[
+            "chr12-120291801-C-T"
+        ]
+
+        assert variant["clinvar_citations"] == []
+
     def test_clinvar_not_provided_disease_shown(self, test_client, test_db, seed_gene):
         self._add_variant(test_db, "chr12-120291800-C-T", 120291800)
         self._add_clinvar(test_db, "chr12-120291800-C-T", "VUS", "not provided")
