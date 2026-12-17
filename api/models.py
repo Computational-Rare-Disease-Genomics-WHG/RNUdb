@@ -174,6 +174,18 @@ class VariantUpdate(SQLModel):
     aou_hom: int | None = None
 
 
+class ClinvarCitationPublic(SQLModel):
+    """A paper ClinVar cites for a variant, as returned by the API (#376)."""
+
+    source: str
+    citation_id: str
+    title: str | None = None
+    year: int | None = None
+    url: str
+    is_method: bool = False
+    in_rnudb_literature: bool = False
+
+
 class VariantPublic(VariantBase):
     """Variant public output."""
 
@@ -187,6 +199,7 @@ class VariantPublic(VariantBase):
     clinvar_review_status: str | None = None
     clinvar_release: str | None = None
     clinvar_variation_id: str | None = None
+    clinvar_citations: list[ClinvarCitationPublic] = Field(default_factory=list)
     classification_source: str | None = None  # "curated" | "clinvar"
     cohort: str | None = None
 
@@ -309,6 +322,29 @@ class ClinvarClassification(SQLModel, table=True):
         default_factory=lambda: datetime.utcnow(),
         sa_column=Column(DateTime, nullable=True),
     )
+    # Date (YYYY-MM-DD) of the ClinVar citation file last applied (#376)
+    citations_fetched: str | None = None
+
+
+class ClinvarCitation(SQLModel, table=True):
+    """A paper ClinVar cites for a variant, one row per variant and paper (#376)."""
+
+    __tablename__ = "clinvar_citations"
+
+    variant_id: str = Field(primary_key=True, foreign_key="variants.id")
+    source: str = Field(primary_key=True)  # PubMed, PubMedCentral or NCBIBookShelf
+    citation_id: str = Field(primary_key=True)
+
+
+class ClinvarPaper(SQLModel, table=True):
+    """Title and year of a paper ClinVar cites (#376)."""
+
+    __tablename__ = "clinvar_papers"
+
+    source: str = Field(primary_key=True)
+    citation_id: str = Field(primary_key=True)
+    title: str | None = None
+    year: int | None = None
 
 
 # ---------------------------------------------------------------------------

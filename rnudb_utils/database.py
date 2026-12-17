@@ -359,6 +359,10 @@ def delete_variant_cascade(db: Session, variant_id: str) -> None:
         {"vid": variant_id},
     )
     db.execute(
+        text("DELETE FROM clinvar_citations WHERE variant_id = :vid"),
+        {"vid": variant_id},
+    )
+    db.execute(
         text("DELETE FROM clinvar_classifications WHERE variant_id = :vid"),
         {"vid": variant_id},
     )
@@ -445,6 +449,13 @@ def delete_gene_cascade(db: Session, gene_id: str) -> None:
     db.execute(
         text(
             "DELETE FROM variant_classifications WHERE variant_id IN "
+            "(SELECT id FROM variants WHERE geneId = :gid)"
+        ),
+        {"gid": gene_id},
+    )
+    db.execute(
+        text(
+            "DELETE FROM clinvar_citations WHERE variant_id IN "
             "(SELECT id FROM variants WHERE geneId = :gid)"
         ),
         {"gid": gene_id},
