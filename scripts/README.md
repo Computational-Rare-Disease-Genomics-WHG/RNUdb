@@ -64,7 +64,9 @@ uv run python scripts/fetch_clinvar.py --release clinvar_20261108
 - Keeps every ClinVar allele whose position overlaps a gene's coordinates, including variants ClinVar labels with a neighbouring gene (e.g. `SIRT4|RNU4-2`).
 - Writes `data/clinvar/<release>_variants.csv`, one row per allele, with the release name, gene, `variant_id` (`chr{CHR}-{POS}-{REF}-{ALT}`) and ClinVar fields (significance, review status, conditions, HGVS, etc.). `scv_accessions` lists the submissions behind each classification, `conflicting_significance` gives the per-classification counts when submitters disagree, and `condition_ids` holds the disease database identifiers (OMIM, MONDO, MedGen).
 
-It does not write to the database. Logic lives in `rnudb_utils/clinvar.py`.
+- For the latest release only, also writes `data/clinvar/<release>_citations.csv`: the papers ClinVar cites for those variants, from `var_citations.txt` (about 260 MB, streamed and checked against its `.md5`, not kept), with titles from NCBI E-utilities. ClinVar keeps only the current citation file, so an older release gets no citations CSV. If the citation download or the title lookup fails, the run prints a warning and carries on without updating citations.
+
+It does not write to the database. Logic lives in `rnudb_utils/clinvar.py` and `rnudb_utils/clinvar_citations.py`.
 
 #### `import_clinvar.py`
 
@@ -82,6 +84,7 @@ uv run python scripts/import_clinvar.py data/clinvar/clinvar_20261108_variants.c
 - Stores ClinVar's classification for each variant (one row per variant), tagged with the release, with the significance translated to the app's spelling (e.g. `Uncertain_significance` → `VUS`) and ClinVar's original kept in `raw_significance`.
 - Adds a minimal `variants` row (id, position, ref/alt, HGVS, nucleotide position) only for variants not already in the database. Existing variants, curated classifications and literature are never changed.
 - A newer release replaces a variant's ClinVar row; an older release never does, and re-importing the same file changes nothing.
+- If `<release>_citations.csv` sits next to the CSV, replaces each variant's ClinVar citations with that file's set (citations ClinVar dropped are removed). A citations file older than the one last applied to a variant never replaces it.
 - Skips rows whose gene is not in the `genes` table, writes every change to `audit_log` as `clinvar-import`, and commits in one transaction.
 
 The database must be at the latest Alembic migration (`uv run alembic upgrade head`).

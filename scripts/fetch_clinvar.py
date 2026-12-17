@@ -49,6 +49,7 @@ def main() -> int:
 
     out_path = args.out_dir / f"{release}_variants.csv"
     clinvar.write_csv(rows, out_path)
+    clinvar.fetch_release_citations(release, rows, args.out_dir)
 
     for gene in genes:
         count = sum(1 for r in rows if r["gene_id"] == gene["id"])

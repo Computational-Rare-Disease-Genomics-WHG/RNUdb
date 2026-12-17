@@ -12,6 +12,7 @@ import React from "react";
 import { useNavigate } from "react-router";
 import { buildGnomadGeneUrl, buildUcscRegionUrl } from "../lib/externalLinks";
 import { getAffectedNucleotideIds } from "../lib/rnaUtils";
+import { ClinVarPapers } from "@/components/ClinVarPapers";
 import { ClinVarLink, ClinVarPill } from "@/components/ClinVarPill";
 import { ClinVarReviewStatus } from "@/components/ClinVarReviewStatus";
 import { Badge } from "@/components/ui/badge";
@@ -496,6 +497,8 @@ const InfoPanel: React.FC<InfoPanelProps> = ({
                                       />
                                     </p>
                                   )}
+
+                                <ClinVarPapers citations={variant.clinvar_citations} />
 
                                 {hasMeta && (
                                   <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-500 mb-2">

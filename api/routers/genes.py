@@ -31,6 +31,7 @@ from api.models import (
 )
 from api.routers.auth import require_admin, require_curator
 from rnudb_utils.clinvar import clinvar_disease, merge_disease_lists
+from rnudb_utils.clinvar_citations import citations_for_display
 from rnudb_utils.database import audit_log, get_db
 
 router = APIRouter()
@@ -301,6 +302,38 @@ async def get_gene_variants(gene_id: str, db: Session = Depends(get_db)):
     ).fetchall()
     clinvar_by_variant = {row.variant_id: row for row in clinvar_rows}
 
+    citations_by_variant: dict[str, list[dict]] = {}
+    for row in db.execute(
+        text("""
+            SELECT c.variant_id, c.source, c.citation_id, p.title, p.year
+            FROM clinvar_citations c
+            JOIN variants v ON c.variant_id = v.id
+            LEFT JOIN clinvar_papers p
+              ON p.source = c.source AND p.citation_id = c.citation_id
+            WHERE v.geneId = :gene_id
+        """),
+        {"gene_id": gene_id},
+    ).fetchall():
+        citations_by_variant.setdefault(row.variant_id, []).append(dict(row._mapping))
+    literature_pmids = {
+        row.pmid
+        for row in db.execute(
+            text("SELECT pmid FROM literature WHERE pmid IS NOT NULL AND pmid != ''")
+        ).fetchall()
+    }
+    curated_pmids: dict[str, set[str]] = {}
+    for row in db.execute(
+        text("""
+            SELECT vc.variant_id, l.pmid
+            FROM variant_classifications vc
+            JOIN literature l ON vc.literature_id = l.id
+            JOIN variants v ON vc.variant_id = v.id
+            WHERE v.geneId = :gene_id AND l.pmid IS NOT NULL
+        """),
+        {"gene_id": gene_id},
+    ).fetchall():
+        curated_pmids.setdefault(row.variant_id, set()).add(row.pmid)
+
     variants = []
     for row in rows:
         row_dict = dict(row._mapping)
@@ -350,6 +383,11 @@ async def get_gene_variants(gene_id: str, db: Session = Depends(get_db)):
                 row_dict["disease_type"] = clinvar_disease(clinvar_row.conditions)
                 row_dict["classification_source"] = "clinvar"
 
+        row_dict["clinvar_citations"] = citations_for_display(
+            citations_by_variant.get(variant_id, []),
+            literature_pmids,
+            curated_pmids.get(variant_id, set()),
+        )
         variants.append(VariantPublic(**row_dict))
 
     return variants

@@ -11,6 +11,17 @@ export interface SnRNAGene {
   description: string; // Functional description
 }
 
+/** A paper ClinVar cites for a variant (#376). */
+export interface ClinvarCitation {
+  source: string; // PubMed, PubMedCentral or NCBIBookShelf
+  citation_id: string;
+  title: string | null;
+  year: number | null;
+  url: string;
+  is_method: boolean; // classification guideline rather than evidence
+  in_rnudb_literature: boolean;
+}
+
 export interface Variant {
   id: string; // Unique variant identifier
   geneId: string; // Reference to SnRNAGene.id
@@ -26,6 +37,7 @@ export interface Variant {
   clinvar_review_status?: string; // ClinVar review status
   clinvar_release?: string; // ClinVar release, e.g. "clinvar_20261108"
   clinvar_variation_id?: string | null; // ClinVar variation ID, links to its ClinVar record
+  clinvar_citations?: ClinvarCitation[]; // Papers ClinVar cites, evidence first
   classification_source?: "curated" | "clinvar" | null; // Where clinical_significance comes from
   clinical_significance?: string; // Clinical interpretation
   disease_type?: string; // Disease association (e.g., "ReNU Syndrome", "Retinitis Pigmentosa")

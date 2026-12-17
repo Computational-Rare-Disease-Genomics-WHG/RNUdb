@@ -116,8 +116,30 @@ ClinVar's classification of a variant, kept separate from the paper-based (curat
 | condition_ids            | TEXT     | NULLABLE    | Disease database identifiers (MONDO, MedGen, OMIM)                    |
 | scv_accessions           | TEXT     | NULLABLE    | Submissions behind the classification                                 |
 | imported_at              | DATETIME | NULLABLE    | When the row was imported or last replaced                            |
+| citations_fetched        | TEXT     | NULLABLE    | Date (`YYYY-MM-DD`) of the ClinVar citation file last applied          |
 
-`GET /api/genes/{geneId}/variants` uses a curated classification when one exists and falls back to ClinVar otherwise; `classification_source` (`curated` / `clinvar`) says which, and `clinvar_significance`, `clinvar_review_status`, `clinvar_release` and `clinvar_variation_id` are filled whenever a ClinVar row exists.
+`GET /api/genes/{geneId}/variants` uses a curated classification when one exists and falls back to ClinVar otherwise; `classification_source` (`curated` / `clinvar`) says which, and `clinvar_significance`, `clinvar_review_status`, `clinvar_release` and `clinvar_variation_id` are filled whenever a ClinVar row exists. `clinvar_citations` lists the papers ClinVar cites for the variant (`source`, `citation_id`, `title`, `year`, `url`, `is_method`, `in_rnudb_literature`): evidence papers first, newest first, then classification-method papers. A paper already linked to the variant through `variant_classifications` is left out.
+
+### 4b. clinvar_citations
+
+Papers ClinVar cites for a variant, one row per variant and paper, from ClinVar's `var_citations.txt`. Loaded with the latest release only: ClinVar keeps only the current citation file. A PubMed Central citation of a paper that has a PubMed ID is stored as that PubMed citation.
+
+| Column      | Type | Constraints | Description                                    |
+| ----------- | ---- | ----------- | ---------------------------------------------- |
+| variant_id  | TEXT | PRIMARY KEY | Foreign key to variants.id                     |
+| source      | TEXT | PRIMARY KEY | `PubMed`, `PubMedCentral` or `NCBIBookShelf`   |
+| citation_id | TEXT | PRIMARY KEY | PubMed ID, PMC number or Bookshelf ID (`NBK…`) |
+
+### 4c. clinvar_papers
+
+Title and year of each paper in `clinvar_citations`, from NCBI E-utilities.
+
+| Column      | Type    | Constraints | Description                              |
+| ----------- | ------- | ----------- | ---------------------------------------- |
+| source      | TEXT    | PRIMARY KEY | As in `clinvar_citations`                |
+| citation_id | TEXT    | PRIMARY KEY | As in `clinvar_citations`                |
+| title       | TEXT    | NULLABLE    | Null when NCBI has no record for the ID |
+| year        | INTEGER | NULLABLE    | Publication year                         |
 
 ---
 
@@ -344,6 +366,7 @@ genes
 variant_links (self-referential via variants)
 literature_counts (variant ↔ literature many-to-many)
 clinvar_classifications (one-to-one with variants)
+clinvar_citations (many-to-one with variants)
 
 users → pending_changes (one-to-many)
 users → audit_log (one-to-many)

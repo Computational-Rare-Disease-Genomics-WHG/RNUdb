@@ -14,6 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from api.models import AuditLog, ClinvarClassification, Gene, Variant
+from rnudb_utils import clinvar_citations
 
 CLINVAR_VCF_BASE = "https://ftp.ncbi.nlm.nih.gov/pub/clinvar/vcf_GRCh38"
 
@@ -242,6 +243,8 @@ class ImportSummary:
     unchanged: int = 0
     skipped_older: int = 0
     skipped_unknown_gene: int = 0
+    citations_added: int = 0
+    citations_removed: int = 0
 
 
 def _spaced(value: str) -> str | None:
@@ -352,6 +355,17 @@ def import_clinvar_csv(session: Session, csv_path: Path) -> ImportSummary:
             )
             summary.clinvar_updated += 1
 
+    citations_csv = clinvar_citations.citations_csv_for(csv_path)
+    if citations_csv is not None:
+        variant_ids = {
+            row["clinvar_variation_id"]: row["variant_id"]
+            for row in rows
+            if row["gene_id"] in genes and row["clinvar_variation_id"]
+        }
+        clinvar_citations.import_citations_csv(
+            session, citations_csv, variant_ids, summary
+        )
+
     session.commit()
     return summary
 
@@ -370,4 +384,34 @@ def sync_release(
     rows = filter_clinvar_vcf(vcf_path, genes, release)
     csv_path = out_dir / f"{release}_variants.csv"
     write_csv(rows, csv_path)
+    fetch_release_citations(release, rows, out_dir)
     return csv_path, import_clinvar_csv(session, csv_path)
+
+
+CITATIONS_LATEST_ONLY = (
+    "Citations are only available for the latest ClinVar release; "
+    "skipping citations for {release}."
+)
+
+
+def fetch_release_citations(release: str, rows: list[dict], out_dir: Path) -> None:
+    """Write ``<release>_citations.csv`` for ``rows`` if ``release`` is the latest.
+
+    ClinVar keeps only the current citation file, so an older release gets none.
+    """
+    if release != latest_release():
+        print(CITATIONS_LATEST_ONLY.format(release=release))
+        return
+    variation_ids = {
+        r["clinvar_variation_id"] for r in rows if r["clinvar_variation_id"]
+    }
+    try:
+        clinvar_citations.fetch_citations(
+            variation_ids, out_dir / f"{release}_citations.csv"
+        )
+    except (requests.RequestException, OSError, ValueError) as exc:
+        # The citation file is a separate 260 MB download: a failure there
+        # must not stop the variants import.
+        print(
+            f"Warning: ClinVar citation download failed ({exc}); citations not updated."
+        )

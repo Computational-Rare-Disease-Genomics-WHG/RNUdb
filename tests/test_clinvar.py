@@ -491,6 +491,10 @@ class TestSyncRelease:
         files[url] = vcf
         files[f"{url}.tbi"] = Path(f"{clinvar_vcf}.tbi").read_bytes()
         files[f"{url}.md5"] = _md5_line(vcf).encode()
+        # A newer release exists, so no citations are fetched for this one
+        files[f"{clinvar.CLINVAR_VCF_BASE}/clinvar.vcf.gz.md5"] = (
+            b"abc  /x/clinvar_20261206.vcf.gz\n"
+        )
         out_dir = tmp_path / "out"
 
         csv_path, summary = clinvar.sync_release(test_db, "clinvar_20261108", out_dir)
